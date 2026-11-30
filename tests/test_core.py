@@ -92,12 +92,28 @@ class CoreTests(unittest.TestCase):
         self.assertTrue((self.root / "s/old1.safetensors").exists())
         self.assertTrue((self.root / "old2.pt").exists())
 
-    def test_enable_does_not_overwrite(self):
+    def test_enable_never_overwrites_keeps_both(self):
         make(self.root, "dup.safetensors", 1)
         make(self.root, "dup.safetensors.disabled", 1)
         back = core.enable_all(str(self.root))
-        self.assertEqual(back.done, 0)
-        self.assertEqual(len(back.failed), 1)
+        self.assertEqual((back.done, len(back.failed), len(back.renamed)), (1, 0, 1))
+        self.assertTrue((self.root / "dup.safetensors").exists())
+        self.assertTrue((self.root / "dup (2).safetensors").exists())
+        self.assertFalse((self.root / "dup.safetensors.disabled").exists())
+
+    def test_disable_redownloaded_lora_keeps_both(self):
+        # old copy was disabled earlier, then the same LoRA was downloaded again
+        make(self.root, "F/foo.safetensors.disabled", 200)
+        make(self.root, "F/foo.safetensors", 1)
+        make(self.root, "F/foo (2).safetensors.disabled", 150)   # even the (2) name is taken
+        items = core.collect([str(self.root / "F")], core.MODE_DISABLE)
+        self.assertEqual(len(items), 1)
+        res = core.disable(items)
+        self.assertEqual((res.done, len(res.failed), len(res.renamed)), (1, 0, 1))
+        self.assertTrue((self.root / "F/foo.safetensors.disabled").exists())
+        self.assertTrue((self.root / "F/foo (2).safetensors.disabled").exists())
+        self.assertTrue((self.root / "F/foo (3).safetensors.disabled").exists())
+        self.assertFalse((self.root / "F/foo.safetensors").exists())
 
     def test_modification_time_preserved_after_rename(self):
         p = make(self.root, "keep_time.safetensors", 77)
@@ -137,6 +153,19 @@ class CoreTests(unittest.TestCase):
         self.assertTrue((self.root / "b/z.safetensors.disabled").exists())
         single = core.collect([str(self.root / "b/z.safetensors.disabled")], core.MODE_ENABLE)
         self.assertEqual(len(single), 1)
+
+    def test_extended_length_paths_for_windows(self):
+        self.assertEqual(core._fs("D:/a/b", True), "\\\\?\\D:\\a\\b")
+        self.assertEqual(core._fs("\\\\?\\D:\\a", True), "\\\\?\\D:\\a")            # idempotent
+        self.assertEqual(core._fs("\\\\srv\\share\\x", True), "\\\\?\\UNC\\srv\\share\\x")
+        self.assertEqual(core._fs("/tmp/x", False), "/tmp/x")                      # no-op off Windows
+
+    def test_collect_mixed_separators_and_single_file_dedupe(self):
+        make(self.root, "P/deep/a.safetensors", 1)
+        folder = str(self.root / "P").replace(os.sep, "/")
+        items = core.collect([folder, str(self.root / "P/deep/a.safetensors")], core.MODE_DISABLE)
+        self.assertEqual(len(items), 1)
+        self.assertEqual(core.disable(items).done, 1)
 
     def test_bad_folder(self):
         with self.assertRaises(NotADirectoryError):

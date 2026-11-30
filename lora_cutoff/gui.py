@@ -48,7 +48,7 @@ class Worker(QThread):
         try:
             result = self._fn(self.progress.emit, lambda: self.cancelled)
         except Exception as exc:  # noqa: BLE001 - shown to the user
-            self.failed.emit(str(exc))
+            self.failed.emit(f"{type(exc).__name__}: {exc}")
         else:
             self.done.emit(result)
 
@@ -621,7 +621,11 @@ class MainWindow(QMainWindow):
         self._worker = None
         self.set_busy(False)
         cancelled, self._cancelled = self._cancelled, False
-        on_done(result, cancelled)
+        try:
+            on_done(result, cancelled)
+        except Exception:  # noqa: BLE001 - show it instead of failing silently
+            import traceback
+            self._fail(traceback.format_exc(limit=-6))
 
     def _fail(self, message):
         self._worker = None
@@ -696,6 +700,11 @@ class MainWindow(QMainWindow):
         else:
             self._set_status(ok_key, n=res.done)
             self._log(ok_key, n=res.done)
+        if res.renamed:
+            self._log("dup_note", n=len(res.renamed))
+            stamp = f"[{dt.datetime.now():%H:%M:%S}] "
+            for rel, new in res.renamed[:20]:
+                self.log.appendPlainText(f"{stamp}  {rel}  →  {new}")
         if res.failed:
             self._show_failures(res)
 
@@ -767,10 +776,11 @@ class MainWindow(QMainWindow):
         self.table.setRowCount(len(shown))
         for r, it in enumerate(shown):
             self.table.setItem(r, 0, QTableWidgetItem(it.rel))
-            self.table.setItem(
-                r, 1,
-                QTableWidgetItem(dt.datetime.fromtimestamp(it.timestamp).strftime("%Y-%m-%d %H:%M")),
-            )
+            try:
+                when = dt.datetime.fromtimestamp(it.timestamp).strftime("%Y-%m-%d %H:%M")
+            except (OSError, OverflowError, ValueError):   # odd timestamps on Windows
+                when = "?"
+            self.table.setItem(r, 1, QTableWidgetItem(when))
             size = QTableWidgetItem(human_size(it.size))
             size.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
             self.table.setItem(r, 2, size)
@@ -787,7 +797,29 @@ class MainWindow(QMainWindow):
         super().closeEvent(event)
 
 
+def _install_excepthook():
+    """Unexpected errors: show them and keep a copy in <config dir>/error.log."""
+    import traceback
+
+    def hook(etype, value, tb):
+        text = "".join(traceback.format_exception(etype, value, tb))
+        try:
+            config.config_dir().mkdir(parents=True, exist_ok=True)
+            with open(config.config_dir() / "error.log", "a", encoding="utf-8") as fh:
+                fh.write(f"[{dt.datetime.now():%Y-%m-%d %H:%M:%S}]\n{text}\n")
+        except OSError:
+            pass
+        sys.__excepthook__(etype, value, tb)
+        try:
+            QMessageBox.critical(None, "LoRA Cutoff", text[-1500:])
+        except Exception:  # noqa: BLE001
+            pass
+
+    sys.excepthook = hook
+
+
 def run():
+    _install_excepthook()
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     apply_app_identity(app, "lora-cutoff", "LoRA Cutoff")

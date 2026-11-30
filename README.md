@@ -28,7 +28,7 @@ LoRA klasörün çok mu şişti? **LoRA Cutoff**, seçtiğin tarihten *önceki* 
 
 ### Kurulum ve çalıştırma
 
-Python 3.9+ gerekir.
+Python 3.10+ gerekir.
 
 ```bash
 git clone https://github.com/BuRsTFiRe47/lora-cutoff.git
@@ -66,8 +66,9 @@ Devre dışı bırakma, dosya adının sonuna `.disabled` eklemektir (`foo.safet
 
 - Tarih ölçütü "En yeni" iken dosya, oluşturma **veya** değiştirme tarihinden biri yeniyse görünür kalır (indirme tarihi korunmasa da yeni indirdiklerin kaybolmaz). Linux'ta oluşturma tarihi bulunmadığı için "Değiştirme" önerilir.
 - **Hepsini Aç**, klasördeki **tüm** `.disabled` LoRA'ları geri açar; elle `.disabled` yaptıkların dahil.
-- Hedef adda zaten bir dosya varsa üzerine yazılmaz, o dosya atlanır ve raporlanır.
-- Ayarlar: Windows'ta `%APPDATA%\LoraCutoff\config.json`, Linux'ta `~/.config/LoraCutoff/config.json`.
+- Hiçbir dosyanın üzerine yazılmaz. Aynı adlı kopya varsa (ör. kapattığın LoRA'yı sonradan yeniden indirdiysen) ikisi de korunur, yeni gelen dosyanın adına `(2)` eklenir (`foo (2).safetensors.disabled`) ve günlükte listelenir. Gereksiz kopyayı sonra elle silebilirsin.
+- Ayarlar: Windows'ta `%APPDATA%\LoraCutoff\config.json`, Linux'ta `~/.config/LoraCutoff/config.json`. Beklenmeyen hatalar aynı klasördeki `error.log` dosyasına da yazılır.
+- Dosya işlenemezse (başka bir program kullanıyor olabilir, örn. reForge o LoRA'yı o an yüklediyse) hata satırı günlükte ve uyarı penceresinde gösterilir.
 
 ### Geliştirme
 
@@ -101,7 +102,7 @@ Is your LoRA folder bloated? **LoRA Cutoff** disables every LoRA *older* than a 
 
 ### Install & run
 
-Requires Python 3.9+.
+Requires Python 3.10+.
 
 ```bash
 git clone https://github.com/BuRsTFiRe47/lora-cutoff.git
@@ -139,8 +140,9 @@ Disabling means appending `.disabled` to the file name (`foo.safetensors` → `f
 
 - With the "Newest" basis, a file stays visible if either its created **or** modified date is recent (so fresh downloads never disappear even if the download date wasn't preserved). Linux has no creation time, so "Modified" is recommended there.
 - **Enable All** re-enables **every** `.disabled` LoRA in the folder, including ones you renamed yourself.
-- Existing files are never overwritten: if the target name is taken, that file is skipped and reported.
-- Settings: `%APPDATA%\LoraCutoff\config.json` on Windows, `~/.config/LoraCutoff/config.json` on Linux.
+- Nothing is ever overwritten. If a same-named copy exists (e.g. you re-downloaded a LoRA you had disabled), both are kept: `(2)` is added to the incoming file's name (`foo (2).safetensors.disabled`) and it is listed in the log. You can delete the redundant copy by hand afterwards.
+- Settings: `%APPDATA%\LoraCutoff\config.json` on Windows, `~/.config/LoraCutoff/config.json` on Linux. Unexpected errors are also written to `error.log` in the same folder.
+- If a file can't be processed (another program may be using it, e.g. reForge has that LoRA loaded right now), the error line is shown in the log and in a warning dialog.
 
 ### Development
 
