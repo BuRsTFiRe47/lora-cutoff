@@ -94,6 +94,8 @@ class MainWindow(QMainWindow):
         self._built = True
         self.retranslate()
         self.resize(1060, 940)
+        if config.MIGRATED:
+            self._log("settings_moved", path=str(config.config_path()))
 
     # ------------------------------------------------------------------ build
     def _card(self):

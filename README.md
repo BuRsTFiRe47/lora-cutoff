@@ -67,7 +67,8 @@ Devre dışı bırakma, dosya adının sonuna `.disabled` eklemektir (`foo.safet
 - Tarih ölçütü "En yeni" iken dosya, oluşturma **veya** değiştirme tarihinden biri yeniyse görünür kalır (indirme tarihi korunmasa da yeni indirdiklerin kaybolmaz). Linux'ta oluşturma tarihi bulunmadığı için "Değiştirme" önerilir.
 - **Hepsini Aç**, klasördeki **tüm** `.disabled` LoRA'ları geri açar; elle `.disabled` yaptıkların dahil.
 - Hiçbir dosyanın üzerine yazılmaz. Aynı adlı kopya varsa (ör. kapattığın LoRA'yı sonradan yeniden indirdiysen) ikisi de korunur, yeni gelen dosyanın adına `(2)` eklenir (`foo (2).safetensors.disabled`) ve günlükte listelenir. Gereksiz kopyayı sonra elle silebilirsin.
-- Ayarlar: Windows'ta `%APPDATA%\LoraCutoff\config.json`, Linux'ta `~/.config/LoraCutoff/config.json`. Beklenmeyen hatalar aynı klasördeki `error.log` dosyasına da yazılır.
+- Ayarlar taşınabilir: exe'nin yanındaki `config.json` dosyasında tutulur (kaynaktan çalıştırınca `main.py`'nin yanında). Beklenmeyen hatalar aynı yerdeki `error.log` dosyasına yazılır. Klasör yazılamıyorsa (ör. `Program Files`) eski konum kullanılır: Windows'ta `%APPDATA%\LoraCutoff`, Linux'ta `~/.config/LoraCutoff`.
+- Eski sürümlerden gelen ayarlar ilk açılışta otomatik olarak exe'nin yanına kopyalanır, kopya doğrulandıktan sonra eski dosya silinir.
 - Dosya işlenemezse (başka bir program kullanıyor olabilir, örn. reForge o LoRA'yı o an yüklediyse) hata satırı günlükte ve uyarı penceresinde gösterilir.
 
 ### Geliştirme
@@ -141,7 +142,8 @@ Disabling means appending `.disabled` to the file name (`foo.safetensors` → `f
 - With the "Newest" basis, a file stays visible if either its created **or** modified date is recent (so fresh downloads never disappear even if the download date wasn't preserved). Linux has no creation time, so "Modified" is recommended there.
 - **Enable All** re-enables **every** `.disabled` LoRA in the folder, including ones you renamed yourself.
 - Nothing is ever overwritten. If a same-named copy exists (e.g. you re-downloaded a LoRA you had disabled), both are kept: `(2)` is added to the incoming file's name (`foo (2).safetensors.disabled`) and it is listed in the log. You can delete the redundant copy by hand afterwards.
-- Settings: `%APPDATA%\LoraCutoff\config.json` on Windows, `~/.config/LoraCutoff/config.json` on Linux. Unexpected errors are also written to `error.log` in the same folder.
+- Settings are portable: they live in `config.json` next to the exe (next to `main.py` when run from source). Unexpected errors go to `error.log` in the same place. If that folder isn't writable (e.g. `Program Files`) the old location is used: `%APPDATA%\LoraCutoff` on Windows, `~/.config/LoraCutoff` on Linux.
+- Settings from earlier versions are copied next to the exe on first start; once the copy is verified, the old file is deleted.
 - If a file can't be processed (another program may be using it, e.g. reForge has that LoRA loaded right now), the error line is shown in the log and in a warning dialog.
 
 ### Development
